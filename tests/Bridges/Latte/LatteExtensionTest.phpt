@@ -69,8 +69,10 @@ class LatteExtensionTest extends TestCase
 		$expectedBarHash = 'sha256-5inLrhrLKWwTh5XzgUmj78DriU4EHy3FiIZMgQO8WEM= sha384-J1hhHBD3aRAn2utMGavM/iAdZ/eWsV/kCzO/SB93/ZiRLqN8Qju+LVa7fwmR79NZ';
 		$expectedFooPlusBarHash = 'sha256-Ih5GS88mg709j4LejYE+JfTLrw1p5wGcZIQppToB5/w= sha384-gQLDPOROfXXWmE0ES2guWRLXYC3NNYTijUj/sayJUyYBu1dOhQAmV5KHfFgRRHq8';
 		$expectedFooPlusBarStringHash = 'sha256-BYC37kOqZK0x5tOcEzlNcYvCz27fpxNjn1cCjhgJoIw= sha384-hWnwC2svw1G8NHQj38MNY6MN7pqi0BwV5HlLAiSjKCnwFoN46VYtu1EQR8jmaFm2';
+		$expectedFooPlusBarStringNoSpacesHash = 'sha256-oxR67SovJkA+xME0zfqFC113bWnR7d+Dlc4bkD2dHHo= sha384-Lry8CuAzUkuVoc+msOkdlY/Yh0zOwk+u+8O9RFUcjrHuHySezMzy2JjgTb0KhB7l';
 		$expectedFooPlusStringPlusBarHash = 'sha256-tliQaX/Jzn9phl61UIbyeB9+uk+7tYIxe9vkPW7ou7k= sha384-a/3u1+3mk9SxJy6pSFvMXTsAwIkYoKMK9S05Nxn0yvuzF09mTola03kA3y1ymLCz';
 		$expectedBarPlusStringHash = 'sha256-vlwQQ1h7l3jhTXyQnyd2pfxXoVcS+eqdZ1D07P8aiGc= sha384-BJ5jj1klAHHCBkZW4CZEclwJdWLQ6xVqqmtM6nx2xZkbDpwKWCiXWiPp1MzM0RUE';
+		$expectedBarPlusBazStringNoSpacesHash = 'sha256-nFDUWLwvlfJcGESnE62WU7B5wbrjZyZpfmsIBDkuj18= sha384-TXjdd8DgQGia+h4/yHm26L/q7mBjJE7J2J/cyLhhsBq63qePnrMjE7hwAzqqDf0l';
 		$expectedBarPlusBazWithSpacesHash = 'sha256-T28q4m7IfWZ8UrAAl8hT3bs+DKPBsaNCwsSkkPo+W9c= sha384-Azyjiz7SE2KzCLhilcoWDRKtLMUoq6VPQoQqFhCMkqQ1MwMbyKcQvDo4dak61JYB';
 		$expectedFooFilename = 'Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js';
 		$expectedBarFilename = '5inLrhrLKWwTh5XzgUmj78DriU4EHy3FiIZMgQO8WEM.js';
@@ -82,10 +84,10 @@ class LatteExtensionTest extends TestCase
 		$this->assertFile($scripts[2], 'src', "FOO\nBAR", $expectedFooPlusBarHash);
 		$this->assertFile($scripts[3], 'src', "FOO\nBAR", $expectedFooPlusBarHash);
 		$this->assertFile($scripts[4], 'src', "foo + bar", $expectedFooPlusBarStringHash);
-		$this->assertFile($scripts[5], 'src', "FOO\nBAR", $expectedFooPlusBarHash);
+		$this->assertFile($scripts[5], 'src', 'foo+bar', $expectedFooPlusBarStringNoSpacesHash);
 		$this->assertFile($scripts[6], 'src', "FOO\nwaldo + fred+baz BAR", $expectedFooPlusStringPlusBarHash);
 		$this->assertFile($scripts[7], 'src', "BAR\nbaz", $expectedBarPlusStringHash);
-		$this->assertFile($scripts[8], 'src', "BAR\nbaz", $expectedBarPlusStringHash);
+		$this->assertFile($scripts[8], 'src', 'bar+baz', $expectedBarPlusBazStringNoSpacesHash);
 		$this->assertFile($scripts[9], 'src', "BAR\nbaz", $expectedBarPlusStringHash);
 		$this->assertFile($scripts[10], 'src', 'BAR+BAZ', $expectedBarPlusBazWithSpacesHash);
 

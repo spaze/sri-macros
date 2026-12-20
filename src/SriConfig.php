@@ -39,8 +39,8 @@ class SriConfig
 	/** @var non-empty-list<HashingAlgo> */
 	private array $hashingAlgos = [HashingAlgo::Sha384];
 
-	/** @var array<string, array<string, LocalFile>> */
-	private array $localResources = [];
+	/** @var array<string, LocalFile> */
+	private array $localFiles = [];
 
 
 	public function __construct(
@@ -203,8 +203,8 @@ class SriConfig
 	 */
 	private function localFile(array $resources, ?HtmlElement $targetHtmlElement = null): LocalFile
 	{
-		$resourceKey = implode(self::BUILD_SEPARATOR, $resources);
-		if (empty($this->localResources[$this->localMode->value][$resourceKey])) {
+		$key = serialize([$this->localMode, $targetHtmlElement, $resources]);
+		if (!isset($this->localFiles[$key])) {
 			switch ($this->localMode) {
 				case LocalMode::Direct:
 					if (count($resources) > 1) {
@@ -224,9 +224,9 @@ class SriConfig
 					$localFile = $this->fileBuilder->build($buildResources, $this->localPathPrefix, $this->localBuildPrefix, $targetHtmlElement);
 					break;
 			}
-			$this->localResources[$this->localMode->value][$resourceKey] = $localFile;
+			$this->localFiles[$key] = $localFile;
 		}
-		return $this->localResources[$this->localMode->value][$resourceKey];
+		return $this->localFiles[$key];
 	}
 
 

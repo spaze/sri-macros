@@ -287,6 +287,15 @@ class SriConfigTest extends TestCase
 	}
 
 
+	public function testBuildLocalModeSameResourcesDifferentElements(): void
+	{
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same("/{$this->buildDir}/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js", $this->config->getUrl('foo', HtmlElement::Script));
+		Assert::same("/{$this->buildDir}/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.css", $this->config->getUrl('foo', HtmlElement::Link));
+	}
+
+
 	public function testSetLocalMode(): void
 	{
 		Assert::noError(function (): void {
