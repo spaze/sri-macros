@@ -77,6 +77,7 @@ class LatteExtensionTest extends TestCase
 		$expectedFooFilename = 'Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js';
 		$expectedBarFilename = '5inLrhrLKWwTh5XzgUmj78DriU4EHy3FiIZMgQO8WEM.js';
 		$expectedFooPlusBarFilename = 'Ih5GS88mg709j4LejYE-JfTLrw1p5wGcZIQppToB5_w.js';
+		$expectedFooPlusStringFilename = '5tHv4fItqqvHIPO0BMvfos1xgP1JS-m7Hp_k3fxXbBU.js';
 
 		$scripts = $domQuery->find('script');
 		$this->assertFile($scripts[0], 'src', 'FOO', $expectedFooHash);
@@ -99,6 +100,7 @@ class LatteExtensionTest extends TestCase
 		Assert::same($expectedFooFilename, basename((string)$urls[0]));
 		Assert::same($expectedBarFilename, basename((string)$urls[1]));
 		Assert::same($expectedFooPlusBarFilename, basename((string)$urls[2]));
+		Assert::same($expectedFooPlusStringFilename, basename((string)$urls[3]));
 
 		$hashes = $domQuery->find('i[class=hash]');
 		Assert::same($expectedFooHash, (string)$hashes[0]);

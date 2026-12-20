@@ -296,6 +296,15 @@ class SriConfigTest extends TestCase
 	}
 
 
+	public function testBuildLocalModeExtensionFromLastFile(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same("/{$this->buildDir}/5tHv4fItqqvHIPO0BMvfos1xgP1JS-m7Hp_k3fxXbBU.js", $this->config->getUrl(['foo', 'baz']));
+	}
+
+
 	public function testBuildLocalModeEmptyFile(): void
 	{
 		$this->config->setHashingAlgos(['sha256']);

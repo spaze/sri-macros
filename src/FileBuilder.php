@@ -20,11 +20,13 @@ class FileBuilder
 	public function build(array $resources, string $pathPrefix, string $buildPrefix, ?HtmlElement $targetHtmlElement = null): LocalFile
 	{
 		$content = '';
+		$fileExtension = null;
 		foreach ($resources as $resource) {
 			$content .= $resource->getContent();
-			$extension = $targetHtmlElement?->getCommonFileExtension() ?: $resource->getExtension();
+			$fileExtension = $resource->getExtension() ?: $fileExtension;
 		}
-		if (!isset($extension)) {
+		$extension = $targetHtmlElement?->getCommonFileExtension() ?? $fileExtension;
+		if ($extension === null) {
 			throw new Exceptions\UnknownExtensionException();
 		}
 		$name = sprintf(
