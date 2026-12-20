@@ -236,12 +236,21 @@ class LatteExtensionTest extends TestCase
 	}
 
 
-	private function render(string $template): string
+	public function testNonce(): void
+	{
+		Assert::contains(' crossorigin="anonymous" nonce="n0nc3"></script>', $this->render('{script foo}', 'n0nc3'));
+	}
+
+
+	private function render(string $template, ?string $nonce = null): string
 	{
 		$engine = new Engine();
 		$engine->setLoader(new StringLoader());
 		$engine->setTempDirectory($this->tempDir);
 		$engine->addExtension(new LatteExtension(new SriNodeFactory($this->config), $this->config));
+		if ($nonce !== null) {
+			$engine->addProvider('uiNonce', $nonce);
+		}
 		return $engine->renderToString($template);
 	}
 
