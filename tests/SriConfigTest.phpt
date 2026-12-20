@@ -10,6 +10,7 @@ namespace Spaze\SubresourceIntegrity;
 
 use Spaze\SubresourceIntegrity\Exceptions\CannotGetFilePathForRemoteResourceException;
 use Spaze\SubresourceIntegrity\Exceptions\DirectoryNotWritableException;
+use Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException;
 use Spaze\SubresourceIntegrity\Exceptions\NoHashingAlgoException;
 use Spaze\SubresourceIntegrity\Exceptions\UnknownExtensionException;
 use Tester\Assert;
@@ -99,6 +100,15 @@ class SriConfigTest extends TestCase
 		$this->config->setResources(['foo' => '/assets/foo.js']);
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo', HtmlElement::Link));
+		Assert::same(self::HASH_FOO, $this->config->getHash(['foo']));
+	}
+
+
+	public function testGetUrlNoResources(): void
+	{
+		Assert::exception(function (): void {
+			$this->config->getUrl([]);
+		}, InvalidResourceAliasException::class, 'No resources given');
 	}
 
 
@@ -147,13 +157,10 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testGetRemoteUrlInvalidCharacters(): void
+	public function testGetRemoteUrlPlusInAlias(): void
 	{
 		$this->config->setResources(['foo+bar' => ['url' => 'pluto://goofy', 'hash' => 'GoofusDDawg']]);
-		$this->config->getUrl('foo+bar');
+		Assert::same('pluto://goofy', $this->config->getUrl('foo+bar'));
 	}
 
 
@@ -172,18 +179,24 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testGetRemoteHashInvalidCharacters(): void
+	public function testGetRemoteCombined(): void
 	{
 		$this->config->setResources([
-			'foo+bar' => [
+			'foo' => [
 				'url' => 'pluto://goofy',
 				'hash' => 'sha123-pluto',
 			],
+			'bar' => '/assets/foo.js',
 		]);
-		$this->config->getHash('foo+bar');
+		foreach (LocalMode::cases() as $localMode) {
+			$this->config->setLocalMode($localMode);
+			Assert::exception(function (): void {
+				$this->config->getHash(['bar', 'foo']);
+			}, InvalidResourceAliasException::class, "Remote resource 'foo' can't be combined with other resources");
+			Assert::exception(function (): void {
+				$this->config->getUrl(['foo', 'bar']);
+			}, InvalidResourceAliasException::class, "Remote resource 'foo' can't be combined with other resources");
+		}
 	}
 
 
@@ -240,14 +253,13 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testDirectLocalModePlusSign(): void
+	public function testDirectLocalModeCombined(): void
 	{
-		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '/assets/foo.js', 'bar' => '/assets/bar.js']);
 		$this->config->setLocalMode(LocalMode::Direct);
-		$this->config->getHash('foo+bar');
+		Assert::exception(function (): void {
+			$this->config->getHash(['foo', 'bar']);
+		}, InvalidResourceAliasException::class, 'Resources can be combined only in build mode');
 	}
 
 

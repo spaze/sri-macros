@@ -5,6 +5,7 @@ declare(strict_types = 1);
 
 namespace Spaze\tests\Bridges\Latte;
 
+use Latte\CompileException;
 use Latte\Engine;
 use Latte\Loaders\StringLoader;
 use Spaze\SubresourceIntegrity\Bridges\Latte\LatteExtension;
@@ -46,6 +47,10 @@ class LatteExtensionTest extends TestCase
 			'foo' => "{$assetsDir}/foo.js",
 			'bar' => "{$assetsDir}/bar.js",
 			'bar + baz' => "{$assetsDir}/barPlusBaz.js",
+			'remote' => [
+				'url' => 'https://example.com/remote.js',
+				'hash' => ['sha384-remote', 'sha512-remote'],
+			],
 		]);
 		$this->config->setLocalPathPrefix($this->localPrefixDir);
 		$this->config->setLocalBuildPrefix($this->buildDir);
@@ -106,6 +111,43 @@ class LatteExtensionTest extends TestCase
 			'<script src="/' . $this->buildDir . '/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js" integrity="' . self::HASH_FOO_SHA384 . '" crossorigin="anonymous"></script>',
 			$this->render('{script foo}'),
 		);
+	}
+
+
+	public function testDirectMode(): void
+	{
+		$this->config->setLocalMode(LocalMode::Direct);
+		$this->config->setLocalUrlPrefix('https://static.example.com/');
+		Assert::same(
+			'<script src="https://static.example.com/../tests/assets/foo.js" integrity="' . self::HASH_FOO_SHA384 . '" crossorigin="anonymous"></script>',
+			$this->render('{script foo}'),
+		);
+		Assert::same(
+			'<link rel="stylesheet" href="https://static.example.com/../tests/assets/foo.js" integrity="' . self::HASH_FOO_SHA384 . '" crossorigin="anonymous">',
+			$this->render('{stylesheet foo}'),
+		);
+		Assert::same(
+			'https://static.example.com/../tests/assets/foo.js|' . self::HASH_FOO_SHA384,
+			$this->render('{resourceUrl foo}|{resourceHash foo}'),
+		);
+		Assert::exception(function (): void {
+			$this->render('{script foo + bar}');
+		}, CompileException::class, '%a%Resources can be combined only in build mode%a%');
+	}
+
+
+	public function testRemoteResource(): void
+	{
+		foreach (LocalMode::cases() as $localMode) {
+			$this->config->setLocalMode($localMode);
+			Assert::same(
+				'<script src="https://example.com/remote.js" integrity="sha384-remote sha512-remote" crossorigin="anonymous"></script>',
+				$this->render('{script remote}'),
+			);
+			Assert::exception(function (): void {
+				$this->render('{script foo + remote}');
+			}, CompileException::class, "%a%Remote resource 'remote' can't be combined with other resources%a%");
+		}
 	}
 
 
