@@ -305,6 +305,19 @@ class SriConfigTest extends TestCase
 	}
 
 
+	public function testBuildLocalModeNoBuildPrefix(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '../../../tests/assets/foo.js']);
+		$this->config->setLocalPathPrefix($this->tempDir);
+		$this->config->setLocalBuildPrefix('/');
+		$this->config->setLocalUrlPrefix('https://example.com/');
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same('https://example.com/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js', $this->config->getUrl('foo', HtmlElement::Script));
+		Assert::true(file_exists($this->tempDir . '/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js'));
+	}
+
+
 	public function testSetLocalMode(): void
 	{
 		Assert::noError(function (): void {
