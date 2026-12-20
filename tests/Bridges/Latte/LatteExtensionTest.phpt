@@ -187,6 +187,14 @@ class LatteExtensionTest extends TestCase
 	}
 
 
+	public function testFilters(): void
+	{
+		Assert::exception(function (): void {
+			$this->render('{script foo|upper}');
+		}, CompileException::class, 'Filters are not allowed in {script}%a%');
+	}
+
+
 	private function render(string $template): string
 	{
 		$engine = new Engine();

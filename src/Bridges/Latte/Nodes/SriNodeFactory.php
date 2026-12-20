@@ -39,7 +39,7 @@ readonly class SriNodeFactory
 		$quotedStringOffsets = $this->getQuotedStringOffsets($tag->parser->stream, $start);
 		$attributeNodes = $tag->parser->parseArguments();
 		if ($tag->parser->parseModifier()->filters) {
-			trigger_error("Modifiers are not allowed in {{$tag->name}}", E_USER_WARNING);
+			throw new CompileException("Filters are not allowed in {{$tag->name}}", $tag->position);
 		}
 
 		/** @var array<string, string|null> $attributes */
