@@ -137,6 +137,9 @@ class LatteExtensionTest extends TestCase
 		Assert::exception(function (): void {
 			$this->render('{script foo + bar}');
 		}, CompileException::class, '%a%Resources can be combined only in build mode%a%');
+		Assert::exception(function (): void {
+			$this->render("{script 'text'}");
+		}, CompileException::class, '%a%Text can be used only in build mode%a%');
 	}
 
 
@@ -152,6 +155,17 @@ class LatteExtensionTest extends TestCase
 				$this->render('{script foo + remote}');
 			}, CompileException::class, "%a%Remote resource 'remote' can't be combined with other resources%a%");
 		}
+	}
+
+
+	public function testUnknownAlias(): void
+	{
+		Assert::exception(function (): void {
+			$this->render('{script fo}');
+		}, CompileException::class, "Unknown resource alias 'fo' in {script}, to add it as text, put it in quotes%a%");
+		Assert::exception(function (): void {
+			$this->render("{script foo + 'text' + baz}");
+		}, CompileException::class, "Unknown resource alias 'baz' in {script}, to add it as text, put it in quotes%a%");
 	}
 
 

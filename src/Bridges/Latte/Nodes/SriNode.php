@@ -8,13 +8,14 @@ use Latte\Compiler\Nodes\StatementNode;
 use Latte\Compiler\Position;
 use Latte\Compiler\PrintContext;
 use Spaze\SubresourceIntegrity\HtmlElement;
+use Spaze\SubresourceIntegrity\Resource\StringResource;
 use Spaze\SubresourceIntegrity\SriConfig;
 
 abstract class SriNode extends StatementNode
 {
 
 	/**
-	 * @param array<int, string> $resources
+	 * @param list<string|StringResource> $resources
 	 * @param array<string, string|null> $attributes
 	 */
 	final public function __construct(
