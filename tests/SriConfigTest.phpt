@@ -350,6 +350,25 @@ class SriConfigTest extends TestCase
 	}
 
 
+	public function testGetCacheKey(): void
+	{
+		$this->config->setResources([
+			'foo' => '/assets/foo.js',
+			'missing' => '/assets/missing.js',
+			'remote' => ['url' => 'pluto://goofy', 'hash' => 'sha123-pluto'],
+		]);
+		$key = $this->config->getCacheKey();
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::notSame($key, $this->config->getCacheKey());
+		$key = $this->config->getCacheKey();
+		$this->config->setHashingAlgos(['sha512']);
+		Assert::notSame($key, $this->config->getCacheKey());
+		$key = $this->config->getCacheKey();
+		$this->config->setResources(['foo' => '/assets/bar.js']);
+		Assert::notSame($key, $this->config->getCacheKey());
+	}
+
+
 	public function testSetLocalMode(): void
 	{
 		Assert::noError(function (): void {

@@ -128,6 +128,24 @@ class SriConfig
 
 
 	/**
+	 * Everything that the compiled templates depend on.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function getCacheKey(): array
+	{
+		return [
+			'localUrlPrefix' => $this->localUrlPrefix,
+			'localPathPrefix' => $this->localPathPrefix,
+			'localBuildPrefix' => $this->localBuildPrefix,
+			'localMode' => $this->localMode->value,
+			'hashingAlgos' => array_map(fn(HashingAlgo $algo): string => $algo->value, $this->hashingAlgos),
+			'resources' => $this->resources,
+		];
+	}
+
+
+	/**
 	 * @param string|array<int, string|StringResource> $resource An alias, or a list of aliases and texts
 	 * @throws InvalidResourceAliasException
 	 */

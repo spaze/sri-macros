@@ -40,15 +40,11 @@ class LatteExtension extends Extension
 
 
 	/**
-	 * @return list<string>
+	 * @return array<string, mixed>
 	 */
 	public function getCacheKey(Engine $engine): array
 	{
-		return [
-			$this->sriConfig->getLocalUrlPrefix(),
-			$this->sriConfig->getLocalPathPrefix(),
-			$this->sriConfig->getLocalBuildPrefix(),
-		];
+		return $this->sriConfig->getCacheKey();
 	}
 
 }
