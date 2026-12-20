@@ -176,6 +176,17 @@ class LatteExtensionTest extends TestCase
 	}
 
 
+	public function testAttributesSetByTag(): void
+	{
+		Assert::exception(function (): void {
+			$this->render('{script foo src => bar.js}');
+		}, CompileException::class, "Attributes src can't be set, the tag sets them itself%a%");
+		Assert::exception(function (): void {
+			$this->render('{stylesheet foo rel => preload, integrity => sha384-foo}');
+		}, CompileException::class, "Attributes rel, integrity can't be set, the tag sets them itself%a%");
+	}
+
+
 	private function render(string $template): string
 	{
 		$engine = new Engine();
