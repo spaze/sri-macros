@@ -40,7 +40,9 @@ class FileBuilder
 		if (!is_writable(dirname($buildFilename))) {
 			throw new Exceptions\DirectoryNotWritableException('Directory ' . dirname($buildFilename) . " doesn't exist or isn't writable");
 		}
-		file_put_contents($buildFilename, $content);
+		if (file_put_contents($buildFilename, $content) === false) {
+			throw new Exceptions\CannotWriteFileException($buildFilename);
+		}
 		return new LocalFile($build, $buildFilename);
 	}
 
