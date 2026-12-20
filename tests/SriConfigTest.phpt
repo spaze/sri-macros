@@ -358,6 +358,8 @@ class SriConfigTest extends TestCase
 			'remote' => ['url' => 'pluto://goofy', 'hash' => 'sha123-pluto'],
 		]);
 		$key = $this->config->getCacheKey();
+		Assert::hasNotKey('modificationTimes', $key);
+
 		$this->config->setLocalMode(LocalMode::Build);
 		Assert::notSame($key, $this->config->getCacheKey());
 		$key = $this->config->getCacheKey();
@@ -366,6 +368,15 @@ class SriConfigTest extends TestCase
 		$key = $this->config->getCacheKey();
 		$this->config->setResources(['foo' => '/assets/bar.js']);
 		Assert::notSame($key, $this->config->getCacheKey());
+
+		$this->config->setResources([
+			'foo' => '/assets/foo.js',
+			'missing' => '/assets/missing.js',
+			'remote' => ['url' => 'pluto://goofy', 'hash' => 'sha123-pluto'],
+		]);
+		$this->config->setAutoRefresh(true);
+		$key = $this->config->getCacheKey();
+		Assert::same(['foo' => filemtime(__DIR__ . '/assets/foo.js'), 'missing' => null], $key['modificationTimes']);
 	}
 
 

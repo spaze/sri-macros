@@ -38,12 +38,17 @@ class LatteExtensionTest extends TestCase
 		$testsDir = 'tests';
 		$this->buildDir = "{$testsDir}/" . getenv(Environment::VariableThread);
 		$this->tempDir = "$this->localPrefixDir/{$this->buildDir}";
-		$assetsDir = "../{$testsDir}/assets";
 		Helpers::purge($this->tempDir);
+		$this->config = $this->createConfig();
+	}
 
-		$this->config = new SriConfig(new FileBuilder());
-		$this->config->setLocalMode(LocalMode::Build);
-		$this->config->setResources([
+
+	private function createConfig(): SriConfig
+	{
+		$assetsDir = '../tests/assets';
+		$config = new SriConfig(new FileBuilder());
+		$config->setLocalMode(LocalMode::Build);
+		$config->setResources([
 			'foo' => "{$assetsDir}/foo.js",
 			'bar' => "{$assetsDir}/bar.js",
 			'bar + baz' => "{$assetsDir}/barPlusBaz.js",
@@ -52,8 +57,9 @@ class LatteExtensionTest extends TestCase
 				'hash' => ['sha384-remote', 'sha512-remote'],
 			],
 		]);
-		$this->config->setLocalPathPrefix($this->localPrefixDir);
-		$this->config->setLocalBuildPrefix($this->buildDir);
+		$config->setLocalPathPrefix($this->localPrefixDir);
+		$config->setLocalBuildPrefix($this->buildDir);
+		return $config;
 	}
 
 
@@ -200,6 +206,33 @@ class LatteExtensionTest extends TestCase
 		Assert::exception(function (): void {
 			$this->render('{script foo type => $type}');
 		}, CompileException::class, 'Attribute names and values in {script} must be strings%a%');
+	}
+
+
+	public function testAutoRefresh(): void
+	{
+		$filename = "{$this->tempDir}/refresh.js";
+		foreach ([false, true] as $autoRefresh) {
+			file_put_contents($filename, 'FOO');
+			touch($filename, 1_000_000);
+			$hashes = [];
+			foreach (['FOO', 'BAR'] as $content) {
+				file_put_contents($filename, $content);
+				touch($filename, $content === 'FOO' ? 1_000_000 : 2_000_000);
+				clearstatcache();
+				// A new config and engine for each request, like Nette does
+				$this->config = $this->createConfig();
+				$this->config->setResources(['refresh' => "{$this->buildDir}/refresh.js"]);
+				$this->config->setAutoRefresh($autoRefresh);
+				$hashes[] = $this->render('{resourceHash refresh}');
+			}
+			if ($autoRefresh) {
+				Assert::notSame($hashes[0], $hashes[1]);
+			} else {
+				Assert::same($hashes[0], $hashes[1]);
+			}
+			Helpers::purge($this->tempDir);
+		}
 	}
 
 

@@ -18,7 +18,7 @@ use Spaze\SubresourceIntegrity\SriConfig;
 class Extension extends CompilerExtension
 {
 
-	/** @var object{resources: array<string, string|array{url: string, hash: string|list<string>}>, localPrefix: object{url: string, path: string, build: string}, localMode: string, hashingAlgos: non-empty-list<string>|null} */
+	/** @var object{resources: array<string, string|array{url: string, hash: string|list<string>}>, localPrefix: object{url: string, path: string, build: string}, localMode: string, hashingAlgos: non-empty-list<string>|null, autoRefresh: bool|null} */
 	protected $config;
 
 
@@ -45,6 +45,7 @@ class Extension extends CompilerExtension
 			])->required(),
 			'localMode' => Expect::anyOf(...LocalMode::allModes())->default(LocalMode::Direct->value),
 			'hashingAlgos' => Expect::listOf(Expect::anyOf(...HashingAlgo::allAlgos()))->min(1)->nullable()->default(null),
+			'autoRefresh' => Expect::bool()->nullable(),
 		]);
 	}
 
@@ -58,7 +59,8 @@ class Extension extends CompilerExtension
 			->addSetup('setLocalUrlPrefix', [$this->config->localPrefix->url])
 			->addSetup('setLocalPathPrefix', [$this->config->localPrefix->path])
 			->addSetup('setLocalBuildPrefix', [$this->config->localPrefix->build])
-			->addSetup('setLocalMode', [$this->config->localMode]);
+			->addSetup('setLocalMode', [$this->config->localMode])
+			->addSetup('setAutoRefresh', [$this->config->autoRefresh ?? (bool)($builder->parameters['debugMode'] ?? false)]);
 		if ($this->config->hashingAlgos !== null) {
 			$config->addSetup('setHashingAlgos', [$this->config->hashingAlgos]);
 		}

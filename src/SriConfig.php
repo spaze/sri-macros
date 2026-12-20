@@ -41,6 +41,11 @@ class SriConfig
 	/** @var non-empty-list<HashingAlgo> */
 	private array $hashingAlgos = [HashingAlgo::Sha384];
 
+	/**
+	 * Whether the cache key includes modification times of local resource files
+	 */
+	private bool $autoRefresh = false;
+
 	/** @var array<string, LocalFile> */
 	private array $localFiles = [];
 
@@ -128,13 +133,22 @@ class SriConfig
 
 
 	/**
+	 * Include modification times of local resource files in the cache key, so that Latte recompiles templates when the files change.
+	 */
+	public function setAutoRefresh(bool $autoRefresh): void
+	{
+		$this->autoRefresh = $autoRefresh;
+	}
+
+
+	/**
 	 * Everything that the compiled templates depend on.
 	 *
 	 * @return array<string, mixed>
 	 */
 	public function getCacheKey(): array
 	{
-		return [
+		$key = [
 			'localUrlPrefix' => $this->localUrlPrefix,
 			'localPathPrefix' => $this->localPathPrefix,
 			'localBuildPrefix' => $this->localBuildPrefix,
@@ -142,6 +156,16 @@ class SriConfig
 			'hashingAlgos' => array_map(fn(HashingAlgo $algo): string => $algo->value, $this->hashingAlgos),
 			'resources' => $this->resources,
 		];
+		if ($this->autoRefresh) {
+			$key['modificationTimes'] = [];
+			foreach ($this->resources as $alias => $resource) {
+				if (is_string($resource)) {
+					$filename = $this->getFileResource($alias)->getFilename();
+					$key['modificationTimes'][$alias] = is_file($filename) ? filemtime($filename) : null;
+				}
+			}
+		}
+		return $key;
 	}
 
 

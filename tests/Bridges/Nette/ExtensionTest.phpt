@@ -78,10 +78,20 @@ class ExtensionTest extends TestCase
 	}
 
 
+	public function testAutoRefresh(): void
+	{
+		$autoRefresh = fn(Container $container): bool => array_key_exists('modificationTimes', $container->getByType(SriConfig::class)->getCacheKey());
+		Assert::false($autoRefresh($this->createContainer()));
+		Assert::true($autoRefresh($this->createContainer(debugMode: true)));
+		Assert::false($autoRefresh($this->createContainer(['autoRefresh' => false], debugMode: true)));
+		Assert::true($autoRefresh($this->createContainer(['autoRefresh' => true])));
+	}
+
+
 	/**
 	 * @param array<string, mixed> $config
 	 */
-	private function createContainer(array $config = []): Container
+	private function createContainer(array $config = [], bool $debugMode = false): Container
 	{
 		$config += [
 			'resources' => [
@@ -98,12 +108,13 @@ class ExtensionTest extends TestCase
 			],
 		];
 		$loader = new ContainerLoader("{$this->tempDir}/di", true);
-		$class = $loader->load(function (Compiler $compiler) use ($config): ?string {
-			$compiler->addExtension('latte', new LatteExtension("{$this->tempDir}/latte"));
+		$class = $loader->load(function (Compiler $compiler) use ($config, $debugMode): ?string {
+			$compiler->addConfig(['parameters' => ['debugMode' => $debugMode]]);
+			$compiler->addExtension('latte', new LatteExtension("{$this->tempDir}/latte", $debugMode));
 			$compiler->addExtension('sri', new Extension());
 			$compiler->addConfig(['sri' => $config]);
 			return null;
-		}, $config);
+		}, [$config, $debugMode]);
 		return new $class();
 	}
 
