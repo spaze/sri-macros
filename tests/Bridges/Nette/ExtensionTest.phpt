@@ -5,7 +5,10 @@ declare(strict_types = 1);
 
 namespace Spaze\tests\Bridges\Nette;
 
+use Latte\Engine;
+use Latte\Loaders\StringLoader;
 use Nette\Bridges\ApplicationDI\LatteExtension;
+use Nette\Bridges\ApplicationLatte\LatteFactory;
 use Nette\DI\Compiler;
 use Nette\DI\Container;
 use Nette\DI\ContainerLoader;
@@ -33,6 +36,20 @@ class ExtensionTest extends TestCase
 	}
 
 
+	public function testResources(): void
+	{
+		$latte = $this->createLatte($this->createContainer());
+		Assert::same(
+			'<script src="/assets/foo.js" integrity="sha384-a7C/tKiJvZ9vnbfkuQL8yySB6ytEA+fXmUyO+YjOHmzk9Drl6DOZwoFwcqI1ciNN" crossorigin="anonymous"></script>',
+			$latte->renderToString('{script foo}'),
+		);
+		Assert::same(
+			'<script src="https://example.com/remote.js" integrity="sha384-remote sha512-remote" crossorigin="anonymous"></script>',
+			$latte->renderToString('{script remote}'),
+		);
+	}
+
+
 	public function testHashingAlgos(): void
 	{
 		$sriConfig = $this->createContainer()->getByType(SriConfig::class);
@@ -45,6 +62,14 @@ class ExtensionTest extends TestCase
 	}
 
 
+	public function testInvalidRemoteResource(): void
+	{
+		Assert::exception(function (): void {
+			$this->createContainer(['resources' => ['remote' => ['url' => 'https://example.com/remote.js']]]);
+		}, InvalidConfigurationException::class, "The mandatory item 'sri%a%resources%a%remote%a%hash' is missing.");
+	}
+
+
 	/**
 	 * @param array<string, mixed> $config
 	 */
@@ -53,6 +78,10 @@ class ExtensionTest extends TestCase
 		$config += [
 			'resources' => [
 				'foo' => 'assets/foo.js',
+				'remote' => [
+					'url' => 'https://example.com/remote.js',
+					'hash' => ['sha384-remote', 'sha512-remote'],
+				],
 			],
 			'localPrefix' => [
 				'url' => '/',
@@ -68,6 +97,14 @@ class ExtensionTest extends TestCase
 			return null;
 		}, $config);
 		return new $class();
+	}
+
+
+	private function createLatte(Container $container): Engine
+	{
+		$latte = $container->getByType(LatteFactory::class)->create();
+		$latte->setLoader(new StringLoader());
+		return $latte;
 	}
 
 }
