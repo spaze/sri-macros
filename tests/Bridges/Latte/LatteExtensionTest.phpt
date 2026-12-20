@@ -169,6 +169,13 @@ class LatteExtensionTest extends TestCase
 	}
 
 
+	public function testCrossorigin(): void
+	{
+		Assert::contains(' crossorigin="use-credentials">', $this->render('{script foo crossorigin => use-credentials}'));
+		Assert::contains(' crossorigin="anonymous">', $this->render('{script foo crossorigin}'));
+	}
+
+
 	private function render(string $template): string
 	{
 		$engine = new Engine();

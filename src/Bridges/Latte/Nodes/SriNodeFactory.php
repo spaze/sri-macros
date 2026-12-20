@@ -57,7 +57,7 @@ readonly class SriNodeFactory
 				$attributes[$attributeNode->value->value] = null;
 			}
 		}
-		$attributes['crossorigin'] = 'anonymous';
+		$attributes['crossorigin'] ??= 'anonymous';
 
 		return new $sriNode(
 			$this->sriConfig,
