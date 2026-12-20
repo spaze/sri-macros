@@ -70,6 +70,14 @@ class ExtensionTest extends TestCase
 	}
 
 
+	public function testMissingLocalPrefix(): void
+	{
+		Assert::exception(function (): void {
+			$this->createContainer(['localPrefix' => ['url' => '/', 'path' => __DIR__ . '/../..']]);
+		}, InvalidConfigurationException::class, "The mandatory item 'sri%a%localPrefix%a%build' is missing.");
+	}
+
+
 	/**
 	 * @param array<string, mixed> $config
 	 */

@@ -39,9 +39,9 @@ class Extension extends CompilerExtension
 				Expect::string(),
 			)->required(),
 			'localPrefix' => Expect::structure([
-				'url' => Expect::string(),
-				'path' => Expect::string(),
-				'build' => Expect::string(),
+				'url' => Expect::string()->required(),
+				'path' => Expect::string()->required(),
+				'build' => Expect::string()->required(),
 			])->required(),
 			'localMode' => Expect::anyOf(...LocalMode::allModes())->default(LocalMode::Direct->value),
 			'hashingAlgos' => Expect::listOf(Expect::anyOf(...HashingAlgo::allAlgos()))->min(1)->nullable()->default(null),
