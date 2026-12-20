@@ -191,13 +191,7 @@ class SriConfig
 					if (is_array($resource) || $this->isCombo($resource)) {
 						throw new InvalidResourceAliasException();
 					}
-					$url = $this->getFilePath($resource);
-					$cwd = getcwd();
-					if (!$cwd) {
-						throw new ShouldNotHappenException();
-					}
-					$filename = sprintf('%s/%s/%s', rtrim($cwd, '/'), ltrim($this->localPathPrefix, '/'), $url);
-					$localFile = new LocalFile($url, $filename);
+					$localFile = new LocalFile($this->getFilePath($resource), $this->getFileResource($resource)->getFilename());
 					break;
 				case LocalMode::Build:
 					$resources = [];
@@ -243,7 +237,8 @@ class SriConfig
 	 */
 	public function getFileResource(string $resource): FileResource
 	{
-		return new FileResource(sprintf('%s/%s', $this->localPathPrefix, $this->getFilePath($resource)));
+		$path = $this->getFilePath($resource);
+		return new FileResource($this->localPathPrefix === '' ? $path : "{$this->localPathPrefix}/{$path}");
 	}
 
 }

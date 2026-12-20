@@ -83,12 +83,29 @@ class SriConfigTest extends TestCase
 	}
 
 
+	public function testGetFileResourceNoPathPrefix(): void
+	{
+		$this->config->setLocalPathPrefix('');
+		$this->config->setResources(['bar' => '/waldo/quux.js']);
+		Assert::same('waldo/quux.js', $this->config->getFileResource('bar')->getFilename());
+	}
+
+
 	public function testGetHash(): void
 	{
 		$this->config->setHashingAlgos(['sha256']);
 		$this->config->setResources(['foo' => '/assets/foo.js']);
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo', HtmlElement::Link));
+	}
+
+
+	public function testGetHashAbsolutePathPrefix(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setLocalPathPrefix(__DIR__);
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 	}
 
 
