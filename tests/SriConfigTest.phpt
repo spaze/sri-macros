@@ -10,6 +10,7 @@ namespace Spaze\SubresourceIntegrity;
 
 use Spaze\SubresourceIntegrity\Exceptions\CannotGetFilePathForRemoteResourceException;
 use Spaze\SubresourceIntegrity\Exceptions\DirectoryNotWritableException;
+use Spaze\SubresourceIntegrity\Exceptions\NoHashingAlgoException;
 use Spaze\SubresourceIntegrity\Exceptions\UnknownExtensionException;
 use Tester\Assert;
 use Tester\Environment;
@@ -24,6 +25,7 @@ class SriConfigTest extends TestCase
 {
 
 	private const string HASH_FOO = 'sha256-Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw=';
+	private const string HASH_FOO_SHA384 = 'sha384-a7C/tKiJvZ9vnbfkuQL8yySB6ytEA+fXmUyO+YjOHmzk9Drl6DOZwoFwcqI1ciNN';
 
 	private string $tempDir;
 	private string $buildDir;
@@ -97,6 +99,21 @@ class SriConfigTest extends TestCase
 		$this->config->setResources(['foo' => '/assets/foo.js']);
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo', HtmlElement::Link));
+	}
+
+
+	public function testGetHashDefaultAlgo(): void
+	{
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		Assert::same(self::HASH_FOO_SHA384, $this->config->getHash('foo'));
+	}
+
+
+	public function testSetHashingAlgosEmpty(): void
+	{
+		Assert::exception(function (): void {
+			$this->config->setHashingAlgos([]);
+		}, NoHashingAlgoException::class, 'At least one hashing algorithm is needed');
 	}
 
 

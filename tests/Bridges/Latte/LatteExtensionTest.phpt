@@ -6,6 +6,7 @@ declare(strict_types = 1);
 namespace Spaze\tests\Bridges\Latte;
 
 use Latte\Engine;
+use Latte\Loaders\StringLoader;
 use Spaze\SubresourceIntegrity\Bridges\Latte\LatteExtension;
 use Spaze\SubresourceIntegrity\Bridges\Latte\Nodes\SriNodeFactory;
 use Spaze\SubresourceIntegrity\FileBuilder;
@@ -23,31 +24,40 @@ require __DIR__ . '/../../bootstrap.php';
 class LatteExtensionTest extends TestCase
 {
 
+	private const string HASH_FOO_SHA384 = 'sha384-a7C/tKiJvZ9vnbfkuQL8yySB6ytEA+fXmUyO+YjOHmzk9Drl6DOZwoFwcqI1ciNN';
+
 	private string $localPrefixDir = __DIR__ . '/../../../temp';
+	private string $buildDir;
+	private string $tempDir;
+	private SriConfig $config;
 
 
-	public function testExtension(): void
+	public function setUp(): void
 	{
 		$testsDir = 'tests';
-		$buildDir = "{$testsDir}/" . getenv(Environment::VariableThread);
-		$tempDir = "$this->localPrefixDir/{$buildDir}";
+		$this->buildDir = "{$testsDir}/" . getenv(Environment::VariableThread);
+		$this->tempDir = "$this->localPrefixDir/{$this->buildDir}";
 		$assetsDir = "../{$testsDir}/assets";
-		Helpers::purge($tempDir);
+		Helpers::purge($this->tempDir);
 
-		$config = new SriConfig(new FileBuilder());
-		$config->setLocalMode(LocalMode::Build);
-		$config->setResources([
+		$this->config = new SriConfig(new FileBuilder());
+		$this->config->setLocalMode(LocalMode::Build);
+		$this->config->setResources([
 			'foo' => "{$assetsDir}/foo.js",
 			'bar' => "{$assetsDir}/bar.js",
 			'bar + baz' => "{$assetsDir}/barPlusBaz.js",
 		]);
-		$config->setHashingAlgos(['sha256', 'sha384']);
-		$config->setLocalPathPrefix($this->localPrefixDir);
-		$config->setLocalBuildPrefix($buildDir);
+		$this->config->setLocalPathPrefix($this->localPrefixDir);
+		$this->config->setLocalBuildPrefix($this->buildDir);
+	}
 
+
+	public function testExtension(): void
+	{
+		$this->config->setHashingAlgos(['sha256', 'sha384']);
 		$engine = new Engine();
-		$engine->setTempDirectory($tempDir);
-		$engine->addExtension(new LatteExtension(new SriNodeFactory($config), $config));
+		$engine->setTempDirectory($this->tempDir);
+		$engine->addExtension(new LatteExtension(new SriNodeFactory($this->config), $this->config));
 		$domQuery = DomQuery::fromHtml($engine->renderToString(__DIR__ . '/template.latte'));
 
 		$expectedFooHash = 'sha256-Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw= sha384-a7C/tKiJvZ9vnbfkuQL8yySB6ytEA+fXmUyO+YjOHmzk9Drl6DOZwoFwcqI1ciNN';
@@ -87,6 +97,25 @@ class LatteExtensionTest extends TestCase
 		Assert::same($expectedFooHash, (string)$hashes[0]);
 		Assert::same($expectedBarHash, (string)$hashes[1]);
 		Assert::same($expectedFooPlusBarHash, (string)$hashes[2]);
+	}
+
+
+	public function testDefaultHashingAlgo(): void
+	{
+		Assert::same(
+			'<script src="/' . $this->buildDir . '/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js" integrity="' . self::HASH_FOO_SHA384 . '" crossorigin="anonymous"></script>',
+			$this->render('{script foo}'),
+		);
+	}
+
+
+	private function render(string $template): string
+	{
+		$engine = new Engine();
+		$engine->setLoader(new StringLoader());
+		$engine->setTempDirectory($this->tempDir);
+		$engine->addExtension(new LatteExtension(new SriNodeFactory($this->config), $this->config));
+		return $engine->renderToString($template);
 	}
 
 

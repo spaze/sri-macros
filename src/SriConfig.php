@@ -6,6 +6,7 @@ namespace Spaze\SubresourceIntegrity;
 use Spaze\SubresourceIntegrity\Exceptions\CannotGetFilePathForRemoteResourceException;
 use Spaze\SubresourceIntegrity\Exceptions\HashFileException;
 use Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException;
+use Spaze\SubresourceIntegrity\Exceptions\NoHashingAlgoException;
 use Spaze\SubresourceIntegrity\Exceptions\ShouldNotHappenException;
 use Spaze\SubresourceIntegrity\Resource\FileResource;
 use Spaze\SubresourceIntegrity\Resource\StringResource;
@@ -36,8 +37,8 @@ class SriConfig
 
 	private LocalMode $localMode = LocalMode::Direct;
 
-	/** @var array<int, HashingAlgo> */
-	private array $hashingAlgos = [];
+	/** @var non-empty-list<HashingAlgo> */
+	private array $hashingAlgos = [HashingAlgo::Sha384];
 
 	/** @var array<string, array<string, LocalFile>> */
 	private array $localResources = [];
@@ -104,13 +105,18 @@ class SriConfig
 	 * Set one or more hashing algorithms.
 	 *
 	 * @param array<int, HashingAlgo|string> $algos
+	 * @throws NoHashingAlgoException
 	 */
 	public function setHashingAlgos(array $algos): void
 	{
-		$this->hashingAlgos = array_map(
+		$hashingAlgos = array_values(array_map(
 			fn(HashingAlgo|string $algo) => is_string($algo) ? HashingAlgo::from($algo) : $algo,
 			$algos,
-		);
+		));
+		if ($hashingAlgos === []) {
+			throw new NoHashingAlgoException();
+		}
+		$this->hashingAlgos = $hashingAlgos;
 	}
 
 
