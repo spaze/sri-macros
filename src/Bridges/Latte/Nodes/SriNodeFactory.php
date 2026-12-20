@@ -10,7 +10,6 @@ use Latte\Compiler\Nodes\Php\Scalar\StringNode;
 use Latte\Compiler\Tag;
 use Latte\Compiler\Token;
 use Latte\Compiler\TokenStream;
-use Spaze\SubresourceIntegrity\Exceptions\ShouldNotHappenException;
 use Spaze\SubresourceIntegrity\Exceptions\UnsupportedNodeException;
 use Spaze\SubresourceIntegrity\Exceptions\UnsupportedOperatorException;
 use Spaze\SubresourceIntegrity\Resource\StringResource;
@@ -28,7 +27,6 @@ readonly class SriNodeFactory
 	/**
 	 * @param class-string<SriNode> $sriNode
 	 * @throws CompileException
-	 * @throws ShouldNotHappenException
 	 */
 	public function create(Tag $tag, string $sriNode): SriNode
 	{
@@ -45,13 +43,10 @@ readonly class SriNodeFactory
 		/** @var array<string, string|null> $attributes */
 		$attributes = [];
 		foreach ($attributeNodes->items as $attributeNode) {
-			if (!$attributeNode->value instanceof StringNode) {
-				throw new ShouldNotHappenException();
+			if (!$attributeNode->value instanceof StringNode || ($attributeNode->key && !$attributeNode->key instanceof StringNode)) {
+				throw new CompileException("Attribute names and values in {{$tag->name}} must be strings", $attributeNode->position);
 			}
-			if ($attributeNode->key) {
-				if (!$attributeNode->key instanceof StringNode) {
-					throw new ShouldNotHappenException();
-				}
+			if ($attributeNode->key instanceof StringNode) {
 				$attributes[$attributeNode->key->value] = $attributeNode->value->value;
 			} else {
 				$attributes[$attributeNode->value->value] = null;

@@ -195,6 +195,14 @@ class LatteExtensionTest extends TestCase
 	}
 
 
+	public function testInvalidAttributes(): void
+	{
+		Assert::exception(function (): void {
+			$this->render('{script foo type => $type}');
+		}, CompileException::class, 'Attribute names and values in {script} must be strings%a%');
+	}
+
+
 	private function render(string $template): string
 	{
 		$engine = new Engine();
