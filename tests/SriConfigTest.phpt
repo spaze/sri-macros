@@ -10,7 +10,11 @@ namespace Spaze\SubresourceIntegrity;
 
 use Spaze\SubresourceIntegrity\Exceptions\CannotGetFilePathForRemoteResourceException;
 use Spaze\SubresourceIntegrity\Exceptions\DirectoryNotWritableException;
+use Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException;
+use Spaze\SubresourceIntegrity\Exceptions\NoHashingAlgoException;
 use Spaze\SubresourceIntegrity\Exceptions\UnknownExtensionException;
+use Spaze\SubresourceIntegrity\Exceptions\UnknownResourceAliasException;
+use Spaze\SubresourceIntegrity\Resource\StringResource;
 use Tester\Assert;
 use Tester\Environment;
 use Tester\Helpers;
@@ -24,6 +28,7 @@ class SriConfigTest extends TestCase
 {
 
 	private const string HASH_FOO = 'sha256-Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw=';
+	private const string HASH_FOO_SHA384 = 'sha384-a7C/tKiJvZ9vnbfkuQL8yySB6ytEA+fXmUyO+YjOHmzk9Drl6DOZwoFwcqI1ciNN';
 
 	private string $tempDir;
 	private string $buildDir;
@@ -80,6 +85,17 @@ class SriConfigTest extends TestCase
 		$fileResource = $this->config->getFileResource('bar');
 		Assert::same('/chuck/norris/waldo/quux.js', $fileResource->getFilename());
 		Assert::same('js', $fileResource->getExtension());
+		Assert::exception(function (): void {
+			$this->config->getFileResource('waldo');
+		}, UnknownResourceAliasException::class, "Unknown resource alias 'waldo', to add it as text, put it in quotes");
+	}
+
+
+	public function testGetFileResourceNoPathPrefix(): void
+	{
+		$this->config->setLocalPathPrefix('');
+		$this->config->setResources(['bar' => '/waldo/quux.js']);
+		Assert::same('waldo/quux.js', $this->config->getFileResource('bar')->getFilename());
 	}
 
 
@@ -89,6 +105,51 @@ class SriConfigTest extends TestCase
 		$this->config->setResources(['foo' => '/assets/foo.js']);
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 		Assert::same(self::HASH_FOO, $this->config->getHash('foo', HtmlElement::Link));
+		Assert::same(self::HASH_FOO, $this->config->getHash(['foo']));
+	}
+
+
+	public function testGetUrlNoResources(): void
+	{
+		Assert::exception(function (): void {
+			$this->config->getUrl([]);
+		}, InvalidResourceAliasException::class, 'No resources given');
+	}
+
+
+	public function testGetHashUnknownAlias(): void
+	{
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		Assert::exception(function (): void {
+			$this->config->getHash('fo');
+		}, UnknownResourceAliasException::class, "Unknown resource alias 'fo', to add it as text, put it in quotes");
+		Assert::exception(function (): void {
+			$this->config->getUrl(['foo', 'bar']);
+		}, UnknownResourceAliasException::class, "Unknown resource alias 'bar', to add it as text, put it in quotes");
+	}
+
+
+	public function testGetHashDefaultAlgo(): void
+	{
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		Assert::same(self::HASH_FOO_SHA384, $this->config->getHash('foo'));
+	}
+
+
+	public function testSetHashingAlgosEmpty(): void
+	{
+		Assert::exception(function (): void {
+			$this->config->setHashingAlgos([]);
+		}, NoHashingAlgoException::class, 'At least one hashing algorithm is needed');
+	}
+
+
+	public function testGetHashAbsolutePathPrefix(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setLocalPathPrefix(__DIR__);
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		Assert::same(self::HASH_FOO, $this->config->getHash('foo'));
 	}
 
 
@@ -113,13 +174,10 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testGetRemoteUrlInvalidCharacters(): void
+	public function testGetRemoteUrlPlusInAlias(): void
 	{
 		$this->config->setResources(['foo+bar' => ['url' => 'pluto://goofy', 'hash' => 'GoofusDDawg']]);
-		$this->config->getUrl('foo+bar');
+		Assert::same('pluto://goofy', $this->config->getUrl('foo+bar'));
 	}
 
 
@@ -138,18 +196,27 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testGetRemoteHashInvalidCharacters(): void
+	public function testGetRemoteCombined(): void
 	{
 		$this->config->setResources([
-			'foo+bar' => [
+			'foo' => [
 				'url' => 'pluto://goofy',
 				'hash' => 'sha123-pluto',
 			],
+			'bar' => '/assets/foo.js',
 		]);
-		$this->config->getHash('foo+bar');
+		foreach (LocalMode::cases() as $localMode) {
+			$this->config->setLocalMode($localMode);
+			Assert::exception(function (): void {
+				$this->config->getHash(['bar', 'foo']);
+			}, InvalidResourceAliasException::class, "Remote resource 'foo' can't be combined with other resources");
+			Assert::exception(function (): void {
+				$this->config->getUrl(['foo', 'bar']);
+			}, InvalidResourceAliasException::class, "Remote resource 'foo' can't be combined with other resources");
+			Assert::exception(function (): void {
+				$this->config->getUrl(['foo', new StringResource('bar')]);
+			}, InvalidResourceAliasException::class, "Remote resource 'foo' can't be combined with other resources");
+		}
 	}
 
 
@@ -206,14 +273,16 @@ class SriConfigTest extends TestCase
 	}
 
 
-	/**
-	 * @throws \Spaze\SubresourceIntegrity\Exceptions\InvalidResourceAliasException Invalid character in resource alias, using + with remote files or in direct mode?
-	 */
-	public function testDirectLocalModePlusSign(): void
+	public function testDirectLocalModeCombined(): void
 	{
-		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '/assets/foo.js', 'bar' => '/assets/bar.js']);
 		$this->config->setLocalMode(LocalMode::Direct);
-		$this->config->getHash('foo+bar');
+		Assert::exception(function (): void {
+			$this->config->getHash(['foo', 'bar']);
+		}, InvalidResourceAliasException::class, 'Resources can be combined only in build mode');
+		Assert::exception(function (): void {
+			$this->config->getHash([new StringResource('foo')]);
+		}, InvalidResourceAliasException::class, 'Text can be used only in build mode');
 	}
 
 
@@ -222,7 +291,7 @@ class SriConfigTest extends TestCase
 		$this->config->setHashingAlgos(['sha256']);
 		$this->config->setResources(['foo' => '/assets/foo.js', 'bar+baz' => '/assets/barPlusBaz.js']);
 		$this->config->setLocalMode(LocalMode::Build);
-		Assert::same('sha256-xRrPznZA5BzHOh1F2C6Uxy6fqFkD0Vo0Y8ubg1TgpSY=', $this->config->getHash(['foo', 'baz', 'bar+baz']));
+		Assert::same('sha256-xRrPznZA5BzHOh1F2C6Uxy6fqFkD0Vo0Y8ubg1TgpSY=', $this->config->getHash(['foo', new StringResource('baz'), 'bar+baz']));
 		Assert::true(file_exists($this->tempDir . '/xRrPznZA5BzHOh1F2C6Uxy6fqFkD0Vo0Y8ubg1TgpSY.js'));
 	}
 
@@ -232,12 +301,82 @@ class SriConfigTest extends TestCase
 		$this->config->setHashingAlgos(['sha256']);
 		$this->config->setLocalMode(LocalMode::Build);
 		Assert::exception(function () {
-			$this->config->getHash('foobar');
+			$this->config->getHash([new StringResource('foobar')]);
 		}, UnknownExtensionException::class);
-		Assert::same('sha256-w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI=', $this->config->getHash('foobar', HtmlElement::Script));
-		Assert::same('sha256-w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI=', $this->config->getHash(['foo', 'bar'], HtmlElement::Link));
-		Assert::same("/{$this->buildDir}/w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI.js", $this->config->getUrl('foobar', HtmlElement::Script));
-		Assert::same("/{$this->buildDir}/w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI.css", $this->config->getUrl(['foo', 'bar'], HtmlElement::Link));
+		Assert::same('sha256-w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI=', $this->config->getHash([new StringResource('foobar')], HtmlElement::Script));
+		Assert::same('sha256-w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI=', $this->config->getHash([new StringResource('foo'), new StringResource('bar')], HtmlElement::Link));
+		Assert::same("/{$this->buildDir}/w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI.js", $this->config->getUrl([new StringResource('foobar')], HtmlElement::Script));
+		Assert::same("/{$this->buildDir}/w6uP8Tcg6K2QR905Rms8iXTlksL6OD1KOWBxTK7wxPI.css", $this->config->getUrl([new StringResource('foo'), new StringResource('bar')], HtmlElement::Link));
+	}
+
+
+	public function testBuildLocalModeSameResourcesDifferentElements(): void
+	{
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same("/{$this->buildDir}/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js", $this->config->getUrl('foo', HtmlElement::Script));
+		Assert::same("/{$this->buildDir}/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.css", $this->config->getUrl('foo', HtmlElement::Link));
+	}
+
+
+	public function testBuildLocalModeExtensionFromLastFile(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '/assets/foo.js']);
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same("/{$this->buildDir}/5tHv4fItqqvHIPO0BMvfos1xgP1JS-m7Hp_k3fxXbBU.js", $this->config->getUrl(['foo', new StringResource('baz')]));
+	}
+
+
+	public function testBuildLocalModeEmptyFile(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['empty' => '/assets/empty.js']);
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same('sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=', $this->config->getHash('empty'));
+	}
+
+
+	public function testBuildLocalModeNoBuildPrefix(): void
+	{
+		$this->config->setHashingAlgos(['sha256']);
+		$this->config->setResources(['foo' => '../../../tests/assets/foo.js']);
+		$this->config->setLocalPathPrefix($this->tempDir);
+		$this->config->setLocalBuildPrefix('/');
+		$this->config->setLocalUrlPrefix('https://example.com/');
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::same('https://example.com/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js', $this->config->getUrl('foo', HtmlElement::Script));
+		Assert::true(file_exists($this->tempDir . '/Fwa1wY5DWAQbRjmV78MPj3IXZvqw4BjVDYWXi0bfATw.js'));
+	}
+
+
+	public function testGetCacheKey(): void
+	{
+		$this->config->setResources([
+			'foo' => '/assets/foo.js',
+			'missing' => '/assets/missing.js',
+			'remote' => ['url' => 'pluto://goofy', 'hash' => 'sha123-pluto'],
+		]);
+		$key = $this->config->getCacheKey();
+		Assert::hasNotKey('modificationTimes', $key);
+
+		$this->config->setLocalMode(LocalMode::Build);
+		Assert::notSame($key, $this->config->getCacheKey());
+		$key = $this->config->getCacheKey();
+		$this->config->setHashingAlgos(['sha512']);
+		Assert::notSame($key, $this->config->getCacheKey());
+		$key = $this->config->getCacheKey();
+		$this->config->setResources(['foo' => '/assets/bar.js']);
+		Assert::notSame($key, $this->config->getCacheKey());
+
+		$this->config->setResources([
+			'foo' => '/assets/foo.js',
+			'missing' => '/assets/missing.js',
+			'remote' => ['url' => 'pluto://goofy', 'hash' => 'sha123-pluto'],
+		]);
+		$this->config->setAutoRefresh(true);
+		$key = $this->config->getCacheKey();
+		Assert::same(['foo' => filemtime(__DIR__ . '/assets/foo.js'), 'missing' => null], $key['modificationTimes']);
 	}
 
 

@@ -5,9 +5,9 @@
 4. {script 'foo + bar' empty-attribute, attribute => value}
 5. {script 'foo+bar' empty-attribute, attribute => value}
 6. {script foo + 'waldo + fred+baz ' + bar empty-attribute, attribute => value}
-7. {script bar+baz empty-attribute, attribute => value}
+7. {script bar+'baz' empty-attribute, attribute => value}
 8. {script 'bar+baz' empty-attribute, attribute => value}
-9. {script bar + baz empty-attribute, attribute => value}
+9. {script bar + "baz" empty-attribute, attribute => value}
 10. {script 'bar + baz' empty-attribute, attribute => value}
 
 0. {stylesheet foo empty-attribute, attribute => value}
@@ -16,6 +16,7 @@
 0. <i class="url">{resourceUrl foo}</i>
 1. <i class="url">{resourceUrl bar}</i>
 2. <i class="url">{resourceUrl foo + bar}</i>
+3. <i class="url">{resourceUrl foo + 'baz'}</i>
 0. <i class="hash">{resourceHash foo}</i>
 1. <i class="hash">{resourceHash bar}</i>
 2. <i class="hash">{resourceHash foo + bar}</i>
